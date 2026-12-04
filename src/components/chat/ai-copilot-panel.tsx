@@ -67,6 +67,9 @@ interface Attachment {
 export function AICopilotPanel() {
   const router = useRouter()
   const [collapsed, setCollapsed] = useState(false)
+  // Mobile (< md) : le panneau ne prend pas de place dans la mise en page ;
+  // il s'ouvre en plein écran par-dessus via un bouton flottant, fermé par défaut.
+  const [mobileOpen, setMobileOpen] = useState(false)
   // Conversations lues depuis le store live (Realtime + optimistic) ; les
   // écritures font du write-through via upsertConversation.
   const conversations = useLiveConversations()
@@ -214,6 +217,7 @@ export function AICopilotPanel() {
 
   const handleActionClick = (action: ExecutedAction) => {
     if (!action.success) return
+    setMobileOpen(false)
     if (['create_invoice', 'update_invoice_status', 'convert_quote_to_invoice'].includes(action.type)) {
       if (action.data?.id) router.push(`/invoices/${action.data.id}`)
     } else if (['create_quote', 'update_quote_status'].includes(action.type)) {
@@ -247,10 +251,24 @@ export function AICopilotPanel() {
     ? conversations.find((c) => c.id === currentConversationId)?.title || 'Conversation'
     : 'Nouvelle conversation'
 
-  // Collapsed : juste une barre fine avec le bouton pour réouvrir
-  if (collapsed) {
+  // Mobile : bouton flottant pour ouvrir le panneau en plein écran
+  const mobileTrigger = !mobileOpen && (
+    <button
+      type="button"
+      onClick={() => setMobileOpen(true)}
+      className="md:hidden fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      aria-label="Ouvrir l'assistant facturation"
+    >
+      <Bot className="h-5 w-5" aria-hidden="true" />
+    </button>
+  )
+
+  // Collapsed : juste une barre fine avec le bouton pour réouvrir (bureau)
+  if (collapsed && !mobileOpen) {
     return (
-      <div className="flex-shrink-0 w-10 border-l flex flex-col items-center py-4 gap-3 bg-background">
+      <>
+      {mobileTrigger}
+      <div className="hidden md:flex flex-shrink-0 w-10 border-l flex-col items-center py-4 gap-3 bg-background">
         <button
           onClick={() => setCollapsed(false)}
           className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
@@ -264,11 +282,18 @@ export function AICopilotPanel() {
           </span>
         </div>
       </div>
+      </>
     )
   }
 
   return (
-    <div className="flex-shrink-0 w-[340px] border-l flex flex-col bg-background overflow-hidden">
+    <>
+    {mobileTrigger}
+    <div
+      className={`${
+        mobileOpen ? 'fixed inset-0 z-50 flex w-full' : 'hidden'
+      } md:static md:z-auto md:flex md:w-[340px] flex-shrink-0 md:border-l flex-col bg-background overflow-hidden`}
+    >
       {/* Contact humain : rassure qu'une vraie personne est là, en plus de l'assistant */}
       <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2">
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -344,9 +369,19 @@ export function AICopilotPanel() {
             )}
           </div>
 
+          {/* Mobile : fermer le plein écran */}
           <button
-            onClick={() => setCollapsed(true)}
-            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="md:hidden p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+            aria-label="Fermer l'assistant"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+          {/* Bureau : réduire en barre fine */}
+          <button
+            onClick={() => { setMobileOpen(false); setCollapsed(true) }}
+            className="hidden md:inline-flex p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
             title="Réduire"
           >
             <PanelRightClose className="h-4 w-4" />
@@ -524,5 +559,6 @@ export function AICopilotPanel() {
         </div>
       </form>
     </div>
+    </>
   )
 }
