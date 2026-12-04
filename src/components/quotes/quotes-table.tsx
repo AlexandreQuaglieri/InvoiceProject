@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import {
   MoreHorizontal,
   Trash2,
@@ -153,6 +154,81 @@ export function QuotesTable() {
     }
   }
 
+  // Menu d'actions partagé entre le tableau (bureau) et les cartes (mobile)
+  const renderActions = (quote: QuoteWithRelations) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon">
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onClick={() => router.push(`/quotes/${quote.id}`)}
+          >
+            <Eye className="mr-2 h-4 w-4" />
+            Voir
+          </DropdownMenuItem>
+
+          {quote.status === 'draft' && (
+            <DropdownMenuItem
+              onClick={() => handleStatusChange(quote, 'sent')}
+            >
+              <Send className="mr-2 h-4 w-4" />
+              Marquer comme envoyé
+            </DropdownMenuItem>
+          )}
+
+          {quote.status === 'sent' && (
+            <>
+              <DropdownMenuItem
+                onClick={() => handleStatusChange(quote, 'accepted')}
+              >
+                <CheckCircle className="mr-2 h-4 w-4" />
+                Marquer comme accepté
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => handleStatusChange(quote, 'rejected')}
+              >
+                <XCircle className="mr-2 h-4 w-4" />
+                Marquer comme refusé
+              </DropdownMenuItem>
+            </>
+          )}
+
+          {(quote.status === 'accepted' || quote.status === 'sent') && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => handleConvert(quote.id)}
+                disabled={convertingId === quote.id}
+              >
+                {convertingId === quote.id ? (
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileText className="mr-2 h-4 w-4" />
+                )}
+                Convertir en facture
+              </DropdownMenuItem>
+            </>
+          )}
+
+          {quote.status !== 'converted' && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => setDeleteId(quote.id)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                {t('common.delete')}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+  )
+
   if (quotes.length === 0) {
     return (
       <div className="text-center py-12">
@@ -163,6 +239,38 @@ export function QuotesTable() {
 
   return (
     <>
+      {/* Mobile : une carte par devis, l'essentiel lisible sans défilement horizontal */}
+      <ul className="space-y-2 md:hidden">
+        {quotes.map((quote) => {
+          const status = statusConfig[quote.status]
+          const StatusIcon = status.icon
+          const isExpired = new Date(quote.validity_date) < new Date() && quote.status !== 'converted' && quote.status !== 'accepted'
+          return (
+            <li key={quote.id} className="flex items-start gap-2 rounded-lg border p-3">
+              <Link
+                href={`/quotes/${quote.id}`}
+                className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-medium">{quote.quote_number}</span>
+                  <span className="shrink-0 font-medium">{formatCurrency(quote.total)}</span>
+                </div>
+                <p className="truncate text-sm text-muted-foreground">{quote.client?.name || '-'}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                  <Badge variant={isExpired ? 'destructive' : status.variant} className="gap-1">
+                    <StatusIcon className="h-3 w-3" />
+                    {isExpired ? 'Expiré' : status.label}
+                  </Badge>
+                  <span className="ml-auto">{formatDate(quote.issue_date)}</span>
+                </div>
+              </Link>
+              {renderActions(quote)}
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="hidden md:block">
       <Table>
         <TableHeader>
           <TableRow>
@@ -199,83 +307,14 @@ export function QuotesTable() {
                   {formatCurrency(quote.total)}
                 </TableCell>
                 <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={() => router.push(`/quotes/${quote.id}`)}
-                      >
-                        <Eye className="mr-2 h-4 w-4" />
-                        Voir
-                      </DropdownMenuItem>
-
-                      {quote.status === 'draft' && (
-                        <DropdownMenuItem
-                          onClick={() => handleStatusChange(quote, 'sent')}
-                        >
-                          <Send className="mr-2 h-4 w-4" />
-                          Marquer comme envoyé
-                        </DropdownMenuItem>
-                      )}
-
-                      {quote.status === 'sent' && (
-                        <>
-                          <DropdownMenuItem
-                            onClick={() => handleStatusChange(quote, 'accepted')}
-                          >
-                            <CheckCircle className="mr-2 h-4 w-4" />
-                            Marquer comme accepté
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => handleStatusChange(quote, 'rejected')}
-                          >
-                            <XCircle className="mr-2 h-4 w-4" />
-                            Marquer comme refusé
-                          </DropdownMenuItem>
-                        </>
-                      )}
-
-                      {(quote.status === 'accepted' || quote.status === 'sent') && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => handleConvert(quote.id)}
-                            disabled={convertingId === quote.id}
-                          >
-                            {convertingId === quote.id ? (
-                              <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                              <FileText className="mr-2 h-4 w-4" />
-                            )}
-                            Convertir en facture
-                          </DropdownMenuItem>
-                        </>
-                      )}
-
-                      {quote.status !== 'converted' && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => setDeleteId(quote.id)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            {t('common.delete')}
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  {renderActions(quote)}
                 </TableCell>
               </TableRow>
             )
           })}
         </TableBody>
       </Table>
+      </div>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>

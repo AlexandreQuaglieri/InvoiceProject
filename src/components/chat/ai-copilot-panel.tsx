@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
   Bot,
@@ -66,6 +67,7 @@ interface Attachment {
 
 export function AICopilotPanel() {
   const router = useRouter()
+  const t = useTranslations('chat.panel')
   const [collapsed, setCollapsed] = useState(false)
   // Mobile (< md) : le panneau ne prend pas de place dans la mise en page ;
   // il s'ouvre en plein écran par-dessus via un bouton flottant, fermé par défaut.
@@ -117,11 +119,11 @@ export function AICopilotPanel() {
     const next: Attachment[] = []
     for (const file of Array.from(files)) {
       if (!accepted.includes(file.type)) {
-        toast.error(`Format non supporté : ${file.name} (PDF ou image)`)
+        toast.error(t('unsupportedFormat', { name: file.name }))
         continue
       }
       if (file.size > 10 * 1024 * 1024) {
-        toast.error(`${file.name} dépasse 10 Mo`)
+        toast.error(t('fileTooLarge', { name: file.name }))
         continue
       }
       next.push({ name: file.name, media_type: file.type, data: await fileToBase64(file) })
@@ -183,9 +185,9 @@ export function AICopilotPanel() {
       if (data.executedActions) {
         for (const action of data.executedActions) {
           if (action.success) {
-            if (action.type === 'create_client') toast.success(`Client "${action.data?.name}" créé !`)
-            else if (action.type === 'create_invoice') toast.success(`Facture ${action.data?.number} créée !`)
-            else if (action.type === 'create_quote') toast.success(`Devis ${action.data?.number} créé !`)
+            if (action.type === 'create_client') toast.success(t('toastClientCreated', { name: action.data?.name ?? '' }))
+            else if (action.type === 'create_invoice') toast.success(t('toastInvoiceCreated', { number: action.data?.number ?? '' }))
+            else if (action.type === 'create_quote') toast.success(t('toastQuoteCreated', { number: action.data?.number ?? '' }))
           }
         }
       }
@@ -208,7 +210,7 @@ export function AICopilotPanel() {
       }
     } catch (error) {
       console.error('Requête au chat IA échouée', error)
-      toast.error("Erreur de communication avec l'assistant")
+      toast.error(t('communicationError'))
     } finally {
       setIsLoading(false)
       setTimeout(() => inputRef.current?.focus(), 50)
@@ -236,20 +238,20 @@ export function AICopilotPanel() {
 
   const getActionLabel = (type: string) => {
     const labels: Record<string, string> = {
-      create_client: 'Client créé',
-      update_client: 'Client modifié',
-      create_invoice: 'Facture créée',
-      update_invoice_status: 'Facture mise à jour',
-      create_quote: 'Devis créé',
-      update_quote_status: 'Devis mis à jour',
-      convert_quote_to_invoice: 'Converti en facture',
+      create_client: t('actions.createClient'),
+      update_client: t('actions.updateClient'),
+      create_invoice: t('actions.createInvoice'),
+      update_invoice_status: t('actions.updateInvoiceStatus'),
+      create_quote: t('actions.createQuote'),
+      update_quote_status: t('actions.updateQuoteStatus'),
+      convert_quote_to_invoice: t('actions.convertQuote'),
     }
-    return labels[type] || 'Action'
+    return labels[type] || t('actions.default')
   }
 
   const currentTitle = currentConversationId
-    ? conversations.find((c) => c.id === currentConversationId)?.title || 'Conversation'
-    : 'Nouvelle conversation'
+    ? conversations.find((c) => c.id === currentConversationId)?.title || t('conversation')
+    : t('newConversation')
 
   // Mobile : bouton flottant pour ouvrir le panneau en plein écran
   const mobileTrigger = !mobileOpen && (
@@ -257,7 +259,7 @@ export function AICopilotPanel() {
       type="button"
       onClick={() => setMobileOpen(true)}
       className="md:hidden fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      aria-label="Ouvrir l'assistant facturation"
+      aria-label={t('openMobile')}
     >
       <Bot className="h-5 w-5" aria-hidden="true" />
     </button>
@@ -272,13 +274,14 @@ export function AICopilotPanel() {
         <button
           onClick={() => setCollapsed(false)}
           className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-          title="Ouvrir l'assistant"
+          title={t('expand')}
+          aria-label={t('expand')}
         >
           <PanelRightOpen className="h-4 w-4" />
         </button>
         <div className="flex-1 flex items-center">
           <span className="text-xs text-muted-foreground [writing-mode:vertical-rl] rotate-180 select-none">
-            Assistant facturation
+            {t('title')}
           </span>
         </div>
       </div>
@@ -298,14 +301,14 @@ export function AICopilotPanel() {
       <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2">
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <LifeBuoy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Un humain, si besoin
+          {t('humanHelp')}
         </span>
         <div className="flex items-center gap-1.5">
           {SUPPORT_PHONE && (
             <a
               href={`tel:${SUPPORT_PHONE.replace(/\s/g, '')}`}
               className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-              title={`Appeler ${SUPPORT_PHONE}`}
+              title={t('call', { phone: SUPPORT_PHONE })}
             >
               <Phone className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{SUPPORT_PHONE}</span>
@@ -340,14 +343,14 @@ export function AICopilotPanel() {
                     className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-muted transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Nouvelle conversation
+                    {t('newConversation')}
                   </button>
                 </div>
                 <ScrollArea className="max-h-48">
                   <div className="p-2 space-y-0.5">
                     {conversations.length === 0 ? (
                       <p className="text-xs text-muted-foreground text-center py-2">
-                        Aucune conversation
+                        {t('noConversation')}
                       </p>
                     ) : (
                       conversations.map((conv) => (
@@ -374,7 +377,7 @@ export function AICopilotPanel() {
             type="button"
             onClick={() => setMobileOpen(false)}
             className="md:hidden p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-            aria-label="Fermer l'assistant"
+            aria-label={t('close')}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -382,7 +385,8 @@ export function AICopilotPanel() {
           <button
             onClick={() => { setMobileOpen(false); setCollapsed(true) }}
             className="hidden md:inline-flex p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-            title="Réduire"
+            title={t('collapse')}
+            aria-label={t('collapse')}
           >
             <PanelRightClose className="h-4 w-4" />
           </button>
@@ -395,13 +399,13 @@ export function AICopilotPanel() {
           {messages.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Bot className="h-8 w-8 mx-auto mb-3 opacity-30" />
-              <p className="text-xs font-medium mb-3">Je peux tout faire, demandez-moi.</p>
+              <p className="text-xs font-medium mb-3">{t('emptyIntro')}</p>
               <ul className="text-xs space-y-1.5 text-muted-foreground/70 text-left bg-muted/50 rounded-lg p-3">
-                <li>• Modifier les lignes et les prix</li>
-                <li>• Changer le client ou les dates</li>
-                <li>• Ajouter / supprimer des lignes</li>
-                <li>• Convertir en facture</li>
-                <li>• Créer un nouveau devis</li>
+                <li>• {t('hints.editLines')}</li>
+                <li>• {t('hints.changeClient')}</li>
+                <li>• {t('hints.addRemoveLines')}</li>
+                <li>• {t('hints.convert')}</li>
+                <li>• {t('hints.newQuote')}</li>
               </ul>
             </div>
           ) : (
@@ -457,7 +461,7 @@ export function AICopilotPanel() {
                             )}
                           </span>
                           {action.success && action.data?.id && (
-                            <Badge variant="outline" className="text-xs ml-0.5 h-4">Voir</Badge>
+                            <Badge variant="outline" className="text-xs ml-0.5 h-4">{t('view')}</Badge>
                           )}
                         </div>
                       ))}
@@ -474,7 +478,7 @@ export function AICopilotPanel() {
                   <div className="bg-muted rounded-lg px-3 py-2 text-xs">
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      Réflexion...
+                      {t('thinking')}
                     </div>
                   </div>
                 </div>
@@ -507,7 +511,7 @@ export function AICopilotPanel() {
                   type="button"
                   onClick={() => removeAttachment(idx)}
                   className="text-muted-foreground hover:text-foreground"
-                  aria-label={`Retirer ${att.name}`}
+                  aria-label={t('removeAttachment', { name: att.name })}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -531,7 +535,8 @@ export function AICopilotPanel() {
             className="h-9 w-9 flex-shrink-0"
             onClick={() => fileInputRef.current?.click()}
             disabled={isLoading}
-            title="Joindre un document (PDF ou image)"
+            title={t('attach')}
+            aria-label={t('attach')}
           >
             <Paperclip className="h-3.5 w-3.5" />
           </Button>
@@ -539,7 +544,7 @@ export function AICopilotPanel() {
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Modifie ce document..."
+            placeholder={t('placeholder')}
             className="min-h-[36px] max-h-24 resize-none text-xs"
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {

@@ -68,6 +68,35 @@ export function ClientsTable() {
     }
   }
 
+  // Menu d'actions partagé entre le tableau (bureau) et les cartes (mobile)
+  const renderActions = (client: (typeof clients)[number]) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon">
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <ClientDialog
+          client={client}
+          trigger={
+            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+              <Pencil className="mr-2 h-4 w-4" />
+              {t('common.edit')}
+            </DropdownMenuItem>
+          }
+        />
+        <DropdownMenuItem
+          className="text-destructive"
+          onClick={() => setDeleteId(client.id)}
+        >
+          <Trash2 className="mr-2 h-4 w-4" />
+          {t('common.delete')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   if (clients.length === 0) {
     return (
       <div className="text-center py-12">
@@ -78,6 +107,36 @@ export function ClientsTable() {
 
   return (
     <>
+      {/* Mobile : une carte par client, l'essentiel lisible sans défilement horizontal */}
+      <ul className="space-y-2 md:hidden">
+        {clients.map((client) => (
+          <li key={client.id} className="flex items-start gap-2 rounded-lg border p-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-medium">{client.name}</span>
+                <Badge variant="outline" className="shrink-0 gap-1">
+                  {client.type === 'professional' ? (
+                    <>
+                      <Building2 className="h-3 w-3" />
+                      {t('clients.professional')}
+                    </>
+                  ) : (
+                    <>
+                      <User className="h-3 w-3" />
+                      {t('clients.individual')}
+                    </>
+                  )}
+                </Badge>
+              </div>
+              <p className="truncate text-sm text-muted-foreground">{client.email || '-'}</p>
+              {client.city && <p className="truncate text-xs text-muted-foreground">{client.city}</p>}
+            </div>
+            {renderActions(client)}
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden md:block">
       <Table>
         <TableHeader>
           <TableRow>
@@ -110,36 +169,13 @@ export function ClientsTable() {
               <TableCell>{client.email || '-'}</TableCell>
               <TableCell>{client.city}</TableCell>
               <TableCell>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon">
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <ClientDialog
-                      client={client}
-                      trigger={
-                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          {t('common.edit')}
-                        </DropdownMenuItem>
-                      }
-                    />
-                    <DropdownMenuItem
-                      className="text-destructive"
-                      onClick={() => setDeleteId(client.id)}
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      {t('common.delete')}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                {renderActions(client)}
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
+      </div>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>

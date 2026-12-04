@@ -254,7 +254,48 @@
     "title": "Billing assistant",
     "placeholder": "E.g.: Create an invoice for €500 for Client X...",
     "send": "Send",
-    "thinking": "Thinking..."
+    "thinking": "Thinking...",
+    "panel": {
+      "title": "Billing assistant",
+      "openMobile": "Open the billing assistant",
+      "expand": "Open the assistant",
+      "collapse": "Collapse",
+      "close": "Close the assistant",
+      "humanHelp": "A human, if needed",
+      "call": "Call {phone}",
+      "conversation": "Conversation",
+      "newConversation": "New conversation",
+      "noConversation": "No conversations",
+      "emptyIntro": "I can do it all, just ask.",
+      "hints": {
+        "editLines": "Edit lines and prices",
+        "changeClient": "Change the client or dates",
+        "addRemoveLines": "Add / remove lines",
+        "convert": "Convert to invoice",
+        "newQuote": "Create a new quote"
+      },
+      "view": "View",
+      "thinking": "Thinking...",
+      "removeAttachment": "Remove {name}",
+      "attach": "Attach a document (PDF or image)",
+      "placeholder": "Edit this document...",
+      "unsupportedFormat": "Unsupported format: {name} (PDF or image)",
+      "fileTooLarge": "{name} exceeds 10 MB",
+      "toastClientCreated": "Client \"{name}\" created!",
+      "toastInvoiceCreated": "Invoice {number} created!",
+      "toastQuoteCreated": "Quote {number} created!",
+      "communicationError": "Could not reach the assistant",
+      "actions": {
+        "createClient": "Client created",
+        "updateClient": "Client updated",
+        "createInvoice": "Invoice created",
+        "updateInvoiceStatus": "Invoice updated",
+        "createQuote": "Quote created",
+        "updateQuoteStatus": "Quote updated",
+        "convertQuote": "Converted to invoice",
+        "default": "Action"
+      }
+    }
   },
   "einvoicing": {
     "status": {

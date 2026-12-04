@@ -254,7 +254,48 @@
     "title": "Assistant facturation",
     "placeholder": "Ex: Crée une facture de 500€ pour Client X...",
     "send": "Envoyer",
-    "thinking": "Réflexion en cours..."
+    "thinking": "Réflexion en cours...",
+    "panel": {
+      "title": "Assistant facturation",
+      "openMobile": "Ouvrir l'assistant facturation",
+      "expand": "Ouvrir l'assistant",
+      "collapse": "Réduire",
+      "close": "Fermer l'assistant",
+      "humanHelp": "Un humain, si besoin",
+      "call": "Appeler {phone}",
+      "conversation": "Conversation",
+      "newConversation": "Nouvelle conversation",
+      "noConversation": "Aucune conversation",
+      "emptyIntro": "Je peux tout faire, demandez-moi.",
+      "hints": {
+        "editLines": "Modifier les lignes et les prix",
+        "changeClient": "Changer le client ou les dates",
+        "addRemoveLines": "Ajouter / supprimer des lignes",
+        "convert": "Convertir en facture",
+        "newQuote": "Créer un nouveau devis"
+      },
+      "view": "Voir",
+      "thinking": "Réflexion...",
+      "removeAttachment": "Retirer {name}",
+      "attach": "Joindre un document (PDF ou image)",
+      "placeholder": "Modifie ce document...",
+      "unsupportedFormat": "Format non supporté : {name} (PDF ou image)",
+      "fileTooLarge": "{name} dépasse 10 Mo",
+      "toastClientCreated": "Client « {name} » créé !",
+      "toastInvoiceCreated": "Facture {number} créée !",
+      "toastQuoteCreated": "Devis {number} créé !",
+      "communicationError": "Erreur de communication avec l'assistant",
+      "actions": {
+        "createClient": "Client créé",
+        "updateClient": "Client modifié",
+        "createInvoice": "Facture créée",
+        "updateInvoiceStatus": "Facture mise à jour",
+        "createQuote": "Devis créé",
+        "updateQuoteStatus": "Devis mis à jour",
+        "convertQuote": "Converti en facture",
+        "default": "Action"
+      }
+    }
   },
   "quotes": {
     "title": "Devis",

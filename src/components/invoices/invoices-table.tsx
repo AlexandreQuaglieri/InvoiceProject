@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import {
   MoreHorizontal,
   Pencil,
@@ -146,6 +147,81 @@ export function InvoicesTable() {
     }
   }
 
+  // Menu d'actions partagé entre le tableau (bureau) et les cartes (mobile)
+  const renderActions = (invoice: InvoiceWithRelations) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon">
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onClick={() => router.push(`/invoices/${invoice.id}`)}
+          >
+            <Eye className="mr-2 h-4 w-4" />
+            Voir
+          </DropdownMenuItem>
+
+          {invoice.status === 'draft' && (
+            <DropdownMenuItem
+              onClick={() => router.push(`/invoices/${invoice.id}/edit`)}
+            >
+              <Pencil className="mr-2 h-4 w-4" />
+              {t('common.edit')}
+            </DropdownMenuItem>
+          )}
+
+          <DropdownMenuItem onClick={() => handleDuplicate(invoice.id)}>
+            <Copy className="mr-2 h-4 w-4" />
+            Dupliquer
+          </DropdownMenuItem>
+
+          <DropdownMenuSeparator />
+
+          {invoice.status === 'draft' && (
+            <DropdownMenuItem
+              onClick={() => handleStatusChange(invoice, 'sent')}
+            >
+              <Send className="mr-2 h-4 w-4" />
+              Finaliser la facture
+            </DropdownMenuItem>
+          )}
+
+          {(invoice.status === 'sent' || invoice.status === 'overdue') && (
+            <DropdownMenuItem
+              onClick={() => handleStatusChange(invoice, 'paid')}
+            >
+              <CheckCircle className="mr-2 h-4 w-4" />
+              Marquer comme payée
+            </DropdownMenuItem>
+          )}
+
+          {invoice.status !== 'cancelled' && invoice.status !== 'paid' && (
+            <DropdownMenuItem
+              onClick={() => handleStatusChange(invoice, 'cancelled')}
+            >
+              <XCircle className="mr-2 h-4 w-4" />
+              Annuler
+            </DropdownMenuItem>
+          )}
+
+          {invoice.status === 'draft' && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => setDeleteId(invoice.id)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                {t('common.delete')}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+  )
+
   if (invoices.length === 0) {
     return (
       <div className="text-center py-12">
@@ -156,6 +232,38 @@ export function InvoicesTable() {
 
   return (
     <>
+      {/* Mobile : une carte par facture, l'essentiel lisible sans défilement horizontal */}
+      <ul className="space-y-2 md:hidden">
+        {invoices.map((invoice) => {
+          const status = statusConfig[invoice.status]
+          const StatusIcon = status.icon
+          return (
+            <li key={invoice.id} className="flex items-start gap-2 rounded-lg border p-3">
+              <Link
+                href={`/invoices/${invoice.id}`}
+                className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-medium">{invoice.number}</span>
+                  <span className="shrink-0 font-medium">{formatCurrency(invoice.total_ttc)}</span>
+                </div>
+                <p className="truncate text-sm text-muted-foreground">{invoice.client?.name || '-'}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                  <Badge variant={status.variant} className="gap-1">
+                    <StatusIcon className="h-3 w-3" />
+                    {status.label}
+                  </Badge>
+                  <EinvoicingBadge invoice={invoice} />
+                  <span className="ml-auto">{formatDate(invoice.issue_date)}</span>
+                </div>
+              </Link>
+              {renderActions(invoice)}
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="hidden md:block">
       <Table>
         <TableHeader>
           <TableRow>
@@ -192,83 +300,14 @@ export function InvoicesTable() {
                   {formatCurrency(invoice.total_ttc)}
                 </TableCell>
                 <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={() => router.push(`/invoices/${invoice.id}`)}
-                      >
-                        <Eye className="mr-2 h-4 w-4" />
-                        Voir
-                      </DropdownMenuItem>
-
-                      {invoice.status === 'draft' && (
-                        <DropdownMenuItem
-                          onClick={() => router.push(`/invoices/${invoice.id}/edit`)}
-                        >
-                          <Pencil className="mr-2 h-4 w-4" />
-                          {t('common.edit')}
-                        </DropdownMenuItem>
-                      )}
-
-                      <DropdownMenuItem onClick={() => handleDuplicate(invoice.id)}>
-                        <Copy className="mr-2 h-4 w-4" />
-                        Dupliquer
-                      </DropdownMenuItem>
-
-                      <DropdownMenuSeparator />
-
-                      {invoice.status === 'draft' && (
-                        <DropdownMenuItem
-                          onClick={() => handleStatusChange(invoice, 'sent')}
-                        >
-                          <Send className="mr-2 h-4 w-4" />
-                          Finaliser la facture
-                        </DropdownMenuItem>
-                      )}
-
-                      {(invoice.status === 'sent' || invoice.status === 'overdue') && (
-                        <DropdownMenuItem
-                          onClick={() => handleStatusChange(invoice, 'paid')}
-                        >
-                          <CheckCircle className="mr-2 h-4 w-4" />
-                          Marquer comme payée
-                        </DropdownMenuItem>
-                      )}
-
-                      {invoice.status !== 'cancelled' && invoice.status !== 'paid' && (
-                        <DropdownMenuItem
-                          onClick={() => handleStatusChange(invoice, 'cancelled')}
-                        >
-                          <XCircle className="mr-2 h-4 w-4" />
-                          Annuler
-                        </DropdownMenuItem>
-                      )}
-
-                      {invoice.status === 'draft' && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => setDeleteId(invoice.id)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            {t('common.delete')}
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  {renderActions(invoice)}
                 </TableCell>
               </TableRow>
             )
           })}
         </TableBody>
       </Table>
+      </div>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
