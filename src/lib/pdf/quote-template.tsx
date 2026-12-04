@@ -158,6 +158,29 @@ const styles = StyleSheet.create({
   notesText: {
     color: '#444',
   },
+  bankInfo: {
+    marginBottom: 20,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    borderRadius: 4,
+  },
+  bankTitle: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  bankRow: {
+    flexDirection: 'row',
+    marginBottom: 2,
+  },
+  bankLabel: {
+    width: 60,
+    color: '#666',
+  },
+  bankValue: {
+    flex: 1,
+  },
   legalMentions: {
     marginTop: 'auto',
     paddingTop: 20,
@@ -325,6 +348,31 @@ export function QuoteTemplate({ quote, company }: QuoteTemplateProps) {
           <View style={styles.notes}>
             <Text style={styles.notesTitle}>Conditions</Text>
             <Text style={styles.notesText}>{quote.terms}</Text>
+          </View>
+        )}
+
+        {/* Coordonnées bancaires (pour l'acompte ou le règlement) */}
+        {(company.iban || company.bic) && (
+          <View style={styles.bankInfo}>
+            <Text style={styles.bankTitle}>Coordonnées bancaires</Text>
+            {company.bank_account_holder && (
+              <View style={styles.bankRow}>
+                <Text style={styles.bankLabel}>Titulaire :</Text>
+                <Text style={styles.bankValue}>{company.bank_account_holder}</Text>
+              </View>
+            )}
+            {company.iban && (
+              <View style={styles.bankRow}>
+                <Text style={styles.bankLabel}>IBAN :</Text>
+                <Text style={styles.bankValue}>{company.iban}</Text>
+              </View>
+            )}
+            {company.bic && (
+              <View style={styles.bankRow}>
+                <Text style={styles.bankLabel}>BIC :</Text>
+                <Text style={styles.bankValue}>{company.bic}</Text>
+              </View>
+            )}
           </View>
         )}
 

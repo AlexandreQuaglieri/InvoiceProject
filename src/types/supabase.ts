@@ -79,6 +79,7 @@ export type Database = {
       companies: {
         Row: {
           address: string
+          bank_account_holder: string | null
           bic: string | null
           capital: number | null
           city: string
@@ -105,6 +106,7 @@ export type Database = {
         }
         Insert: {
           address: string
+          bank_account_holder?: string | null
           bic?: string | null
           capital?: number | null
           city: string
@@ -131,6 +133,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          bank_account_holder?: string | null
           bic?: string | null
           capital?: number | null
           city?: string

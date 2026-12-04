@@ -65,6 +65,7 @@ export async function createCompany(
       user_id: user.id,
       ...validation.data,
       website: validation.data.website || null,
+      bank_account_holder: validation.data.bank_account_holder || null,
     })
     .select()
     .single()
@@ -103,6 +104,7 @@ export async function updateCompany(
     .update({
       ...validation.data,
       website: validation.data.website || null,
+      bank_account_holder: validation.data.bank_account_holder || null,
     })
     .eq('user_id', user.id)
     .select()

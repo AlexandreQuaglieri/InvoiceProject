@@ -123,6 +123,7 @@ export const CompanyForm = forwardRef<CompanyFormRef, CompanyFormProps>(
       rm: company?.rm || '',
       iban: company?.iban || '',
       bic: company?.bic || '',
+      bank_account_holder: company?.bank_account_holder || '',
     },
   })
 
@@ -479,7 +480,7 @@ export const CompanyForm = forwardRef<CompanyFormRef, CompanyFormProps>(
         <FormSection
           embedded={embedded}
           title={t('company.bankInfo')}
-          description="IBAN, BIC pour les paiements."
+          description={t('company.bankInfoDescription')}
         >
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
@@ -505,6 +506,21 @@ export const CompanyForm = forwardRef<CompanyFormRef, CompanyFormProps>(
                     <FormControl>
                       <Input placeholder="BNPAFRPP" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="bank_account_holder"
+                render={({ field }) => (
+                  <FormItem className="md:col-span-2">
+                    <FormLabel>{t('company.bankAccountHolder')}</FormLabel>
+                    <FormControl>
+                      <Input autoComplete="name" {...field} />
+                    </FormControl>
+                    <FormDescription>{t('company.bankAccountHolderHint')}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

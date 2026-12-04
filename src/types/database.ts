@@ -158,6 +158,7 @@ export interface Database {
           rm: string | null
           iban: string | null
           bic: string | null
+          bank_account_holder: string | null
           logo_url: string | null
           created_at: string
           updated_at: string
@@ -184,6 +185,7 @@ export interface Database {
           rm?: string | null
           iban?: string | null
           bic?: string | null
+          bank_account_holder?: string | null
           logo_url?: string | null
           created_at?: string
           updated_at?: string
@@ -210,6 +212,7 @@ export interface Database {
           rm?: string | null
           iban?: string | null
           bic?: string | null
+          bank_account_holder?: string | null
           logo_url?: string | null
           created_at?: string
           updated_at?: string

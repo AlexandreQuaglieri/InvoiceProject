@@ -41,6 +41,7 @@ export const companySchema = z.object({
   rm: z.string().optional(),
   iban: z.string().optional(),
   bic: z.string().optional(),
+  bank_account_holder: z.string().trim().max(140).optional(),
   logo_url: z.string().optional(),
 })
 

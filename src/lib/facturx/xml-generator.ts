@@ -274,6 +274,7 @@ export function generateFacturXXml(
         <ram:TypeCode>58</ram:TypeCode>
         <ram:PayeePartyCreditorFinancialAccount>
           <ram:IBANID>${esc(company.iban)}</ram:IBANID>
+          ${company.bank_account_holder ? `<ram:AccountName>${esc(company.bank_account_holder)}</ram:AccountName>` : ''}
         </ram:PayeePartyCreditorFinancialAccount>
       </ram:SpecifiedTradeSettlementPaymentMeans>`
           : ''

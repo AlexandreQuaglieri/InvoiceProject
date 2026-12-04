@@ -409,6 +409,12 @@ export function InvoiceTemplate({ invoice, company }: InvoiceTemplateProps) {
         {(company.iban || company.bic) && (
           <View style={styles.bankInfo}>
             <Text style={styles.bankTitle}>Coordonnées bancaires</Text>
+            {company.bank_account_holder && (
+              <View style={styles.bankRow}>
+                <Text style={styles.bankLabel}>Titulaire :</Text>
+                <Text style={styles.bankValue}>{company.bank_account_holder}</Text>
+              </View>
+            )}
             {company.iban && (
               <View style={styles.bankRow}>
                 <Text style={styles.bankLabel}>IBAN :</Text>

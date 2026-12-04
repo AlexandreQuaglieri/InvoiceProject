@@ -50,6 +50,7 @@ export interface Company {
   rm?: string // Registre des métiers
   iban?: string
   bic?: string
+  bank_account_holder?: string // Titulaire du compte (peut différer de la raison sociale)
   logo_url?: string
   created_at: string
   updated_at: string
