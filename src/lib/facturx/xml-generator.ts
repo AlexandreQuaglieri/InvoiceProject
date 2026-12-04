@@ -56,6 +56,12 @@ function toCountryCode(country: string): string {
   return map[lower] ?? (country.length === 2 ? country.toUpperCase() : 'FR')
 }
 
+// Cadre de facturation (BT-23), obligatoire en France (règle BR-FR-08) : sans lui,
+// la PDP rejette la facture. S1 = dépôt d'une facture de prestation de services,
+// cohérent avec la catégorie e-reporting par défaut (TPS1). Les factures de biens
+// (B1) ou mixtes (M1) demanderont un champ dédié le jour où le produit les gère.
+const BILLING_MODE = 'S1'
+
 export function generateFacturXXml(
   invoice: InvoiceWithRelations,
   company: Company
@@ -190,6 +196,9 @@ export function generateFacturXXml(
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
   <rsm:ExchangedDocumentContext>
+    <ram:BusinessProcessSpecifiedDocumentContextParameter>
+      <ram:ID>${BILLING_MODE}</ram:ID>
+    </ram:BusinessProcessSpecifiedDocumentContextParameter>
     <ram:GuidelineSpecifiedDocumentContextParameter>
       <ram:ID>urn:cen.eu:en16931:2017</ram:ID>
     </ram:GuidelineSpecifiedDocumentContextParameter>
