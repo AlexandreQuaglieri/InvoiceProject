@@ -22,6 +22,8 @@ export async function embedFacturX(
 
   // 2. Ajouter les métadonnées XMP pour conformité PDF/A-3
   const now = new Date().toISOString()
+  // fx:ConformanceLevel : valeur normée Factur-X « EN 16931 » (avec espace),
+  // sinon la PDP rejette le fichier (« invalid profile in XMP »).
   const xmp = `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
   <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -41,7 +43,7 @@ export async function embedFacturX(
       <fx:DocumentFileName>factur-x.xml</fx:DocumentFileName>
       <fx:DocumentType>INVOICE</fx:DocumentType>
       <fx:Version>1.0</fx:Version>
-      <fx:ConformanceLevel>EN16931</fx:ConformanceLevel>
+      <fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>
     </rdf:Description>
   </rdf:RDF>
 </x:xmpmeta>
