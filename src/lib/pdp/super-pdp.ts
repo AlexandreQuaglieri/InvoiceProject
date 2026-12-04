@@ -72,13 +72,29 @@ export function createSuperPdpProvider(getToken: TokenProvider): PdpProvider {
       const r = (data.data && data.data[0]) || {}
       const failures: Array<{ validator?: string; message: string }> = []
       for (const sub of (r.subreports ?? []) as Array<Record<string, unknown>>) {
-        for (const f of (sub.failures ?? []) as unknown[]) {
+        const subFailures = (sub.failures ?? []) as unknown[]
+        // Sous-rapport invalide sans liste « failures » (ex. contrôle PDF/A ou
+        // structure) : on le remonte quand même, sinon « non conforme : 0 erreur ».
+        if (sub.is_valid === false && subFailures.length === 0) {
+          const { failures: _f, ...rest } = sub
+          void _f
+          failures.push({
+            validator: sub.validator as string | undefined,
+            message: JSON.stringify(rest).slice(0, 800),
+          })
+        }
+        for (const f of subFailures) {
           failures.push({
             validator: sub.validator as string | undefined,
             message:
               typeof f === 'string' ? f : ((f as { message?: string })?.message ?? JSON.stringify(f)),
           })
         }
+      }
+      if (!r.is_valid && failures.length === 0) {
+        const { subreports: _s, ...rest } = r as Record<string, unknown>
+        void _s
+        failures.push({ message: JSON.stringify(rest).slice(0, 800) })
       }
       return {
         isValid: !!r.is_valid,
