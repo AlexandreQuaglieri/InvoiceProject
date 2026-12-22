@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { generateClientId, generateClientSecret, hashToken } from '@/lib/mcp/oauth'
+import { isAllowedRedirectUri } from '@/lib/mcp/consent'
 
 // Dynamic Client Registration (RFC 7591)
 export async function POST(request: NextRequest) {
@@ -23,27 +24,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Valider les redirect_uris (localhost ou HTTPS ou Claude callback)
-    for (const uri of redirect_uris) {
-      try {
-        const url = new URL(uri)
-        const isLocalhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
-        const isHttps = url.protocol === 'https:'
-        const isClaude = uri.includes('claude.ai') || uri.includes('claude.com')
-
-        if (!isLocalhost && !isHttps && !isClaude) {
-          return NextResponse.json(
-            { error: 'invalid_redirect_uri', error_description: `Invalid redirect_uri: ${uri}` },
-            { status: 400 }
-          )
-        }
-      } catch (e) {
-        console.error('[oauth/register] redirect_uri illisible', { uri }, e)
-        return NextResponse.json(
-          { error: 'invalid_redirect_uri', error_description: `Invalid URL: ${uri}` },
-          { status: 400 }
-        )
-      }
+    // Adresses de retour : https, ou http vers cet ordinateur (hôte exact)
+    if (!redirect_uris.every(isAllowedRedirectUri)) {
+      return NextResponse.json(
+        { error: 'invalid_redirect_uri', error_description: 'Invalid redirect_uri' },
+        { status: 400 }
+      )
     }
 
     // Générer les credentials

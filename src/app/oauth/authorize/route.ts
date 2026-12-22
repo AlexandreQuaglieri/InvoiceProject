@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { hashToken } from '@/lib/mcp/oauth'
+import { generateAuthCode, hashToken } from '@/lib/mcp/oauth'
+import {
+  PAGE_HEADERS,
+  consentPage,
+  errorHtml,
+  isRegisteredRedirectUri,
+  openConsent,
+  sealConsent,
+} from '@/lib/mcp/consent'
 import { getBaseUrl } from '@/lib/base-url'
-import crypto from 'crypto'
+import * as svc from '@/lib/services'
 
-// OAuth 2.1 Authorization Endpoint
+// OAuth 2.1 Authorization Endpoint.
+// GET : vérifie la demande et affiche l'écran d'accord. Rien n'est émis.
+// POST : la personne décide ; un code n'est créé que sur « Autoriser ».
+
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
   const clientId = searchParams.get('client_id')
@@ -17,15 +28,22 @@ export async function GET(request: NextRequest) {
   const codeChallengeMethod = searchParams.get('code_challenge_method')
   const resource = searchParams.get('resource')
 
-  const baseUrl = getBaseUrl()
-
-  // Validations
   if (!clientId) {
     return errorPage('client_id est requis')
   }
   if (!redirectUri) {
     return errorPage('redirect_uri est requis')
   }
+
+  // D'abord le client et son adresse : aucun renvoi avant cette vérification.
+  const client = await findClient(clientId)
+  if (!client) {
+    return errorPage('Client non trouvé')
+  }
+  if (!isRegisteredRedirectUri(client.redirect_uris, redirectUri)) {
+    return errorPage('redirect_uri non autorisé')
+  }
+
   if (responseType !== 'code') {
     return errorRedirect(redirectUri, 'unsupported_response_type', 'Seul code est supporté', state)
   }
@@ -34,29 +52,12 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createClient()
-  const admin = createAdminClient()
-
-  // Vérifier que le client existe
-  const { data: client } = await admin
-    .from('mcp_oauth_clients')
-    .select('*')
-    .eq('client_id', clientId)
-    .single()
-
-  if (!client) {
-    return errorPage('Client non trouvé')
-  }
-
-  // Vérifier redirect_uri
-  if (!client.redirect_uris.includes(redirectUri)) {
-    return errorPage('redirect_uri non autorisé')
-  }
-
-  // Vérifier si l'utilisateur est connecté
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
-    // Stocker les params OAuth en session et rediriger vers login
+    // Revenir sur cet écran après la connexion
     const oauthParams = new URLSearchParams({
       client_id: clientId,
       redirect_uri: redirectUri,
@@ -68,62 +69,119 @@ export async function GET(request: NextRequest) {
       ...(resource && { resource }),
     })
 
+    const baseUrl = getBaseUrl()
     const loginUrl = new URL('/login', baseUrl)
     loginUrl.searchParams.set('oauth_redirect', `${baseUrl}/oauth/authorize?${oauthParams.toString()}`)
 
     return NextResponse.redirect(loginUrl)
   }
 
-  // Utilisateur connecté - Générer le code d'autorisation
-  const code = crypto.randomBytes(32).toString('hex')
-  const codeHash = hashToken(code)
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
+  const company = await svc.company.getInfo(createAdminClient(), { userId: user.id, companyId: '' })
+  const sealed = sealConsent(user.id, { clientId, redirectUri, codeChallenge, scope, state, resource })
 
-  // Sauvegarder le code
-  const { error } = await admin.from('mcp_oauth_codes').insert({
-    code_hash: codeHash,
-    client_id: clientId,
-    user_id: user.id,
-    redirect_uri: redirectUri,
-    scope: scope,
-    code_challenge: codeChallenge,
-    code_challenge_method: codeChallengeMethod,
-    resource: resource,
-    expires_at: expiresAt.toISOString(),
+  return new NextResponse(
+    consentPage({
+      clientName: client.client_name,
+      redirectUri,
+      companyName: company.ok ? company.data.name : null,
+      account: user.email || user.id,
+      sealed,
+    }),
+    { headers: PAGE_HEADERS }
+  )
+}
+
+export async function POST(request: NextRequest) {
+  if (!comesFromOurPage(request)) {
+    return errorPage("Demande refusée : elle ne vient pas de l'écran d'autorisation.", 403)
+  }
+
+  const form = await request.formData().catch((e: unknown) => {
+    console.error('[oauth/authorize] formulaire illisible', e)
+    return null
   })
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) {
+    return errorPage('Session terminée. Reconnectez-vous, puis recommencez depuis votre application.', 401)
+  }
+
+  const sealed = form?.get('consent')
+  const req = typeof sealed === 'string' ? openConsent(sealed, user.id) : null
+  if (!req) {
+    return errorPage('Demande expirée ou invalide. Recommencez depuis votre application.')
+  }
+
+  // L'application a pu être retirée depuis l'affichage.
+  const client = await findClient(req.clientId)
+  if (!client || !isRegisteredRedirectUri(client.redirect_uris, req.redirectUri)) {
+    return errorPage('Client non trouvé')
+  }
+
+  if (form?.get('decision') !== 'autoriser') {
+    return errorRedirect(req.redirectUri, 'access_denied', 'Accès refusé', req.state)
+  }
+
+  const code = generateAuthCode()
+  const { error } = await createAdminClient()
+    .from('mcp_oauth_codes')
+    .insert({
+      code_hash: hashToken(code),
+      client_id: req.clientId,
+      user_id: user.id,
+      redirect_uri: req.redirectUri,
+      scope: req.scope,
+      code_challenge: req.codeChallenge,
+      code_challenge_method: 'S256',
+      resource: req.resource,
+      expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(), // 10 minutes
+    })
 
   if (error) {
     console.error('Error saving auth code:', error)
-    return errorRedirect(redirectUri, 'server_error', 'Erreur serveur', state)
+    return errorRedirect(req.redirectUri, 'server_error', 'Erreur serveur', req.state)
   }
 
-  // Rediriger avec le code
-  const callbackUrl = new URL(redirectUri)
+  const callbackUrl = new URL(req.redirectUri)
   callbackUrl.searchParams.set('code', code)
-  if (state) {
-    callbackUrl.searchParams.set('state', state)
+  if (req.state) {
+    callbackUrl.searchParams.set('state', req.state)
   }
 
-  return NextResponse.redirect(callbackUrl)
+  return redirectAway(callbackUrl)
 }
 
-function errorPage(message: string) {
-  return new NextResponse(
-    `<!DOCTYPE html>
-    <html>
-    <head><title>Erreur OAuth</title></head>
-    <body style="font-family: system-ui; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0;">
-      <div style="text-align: center;">
-        <h1 style="color: #e11d48;">Erreur d'autorisation</h1>
-        <p>${message}</p>
-      </div>
-    </body>
-    </html>`,
-    {
-      status: 400,
-      headers: { 'Content-Type': 'text/html' },
-    }
-  )
+async function findClient(clientId: string) {
+  const { data, error } = await createAdminClient()
+    .from('mcp_oauth_clients')
+    .select('client_name, redirect_uris')
+    .eq('client_id', clientId)
+    .maybeSingle()
+  if (error) console.error('[oauth/authorize] lecture du client', error)
+  return data as { client_name: string | null; redirect_uris: string[] } | null
+}
+
+// Le formulaire doit venir de notre propre page. On compare à l'hôte servi (et
+// non à la seule URL publique) : l'ancien domaine répond encore sur /oauth.
+function comesFromOurPage(request: NextRequest): boolean {
+  const origin = request.headers.get('origin')
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
+  if (!origin || !host || !URL.canParse(origin)) return false
+  return new URL(origin).host === host
+}
+
+function errorPage(message: string, status = 400) {
+  return new NextResponse(errorHtml(message), { status, headers: PAGE_HEADERS })
+}
+
+// 303 : le navigateur repart en GET et ne renvoie jamais le formulaire à l'application.
+function redirectAway(url: URL) {
+  const response = NextResponse.redirect(url, 303)
+  response.headers.set('Cache-Control', 'no-store')
+  response.headers.set('Referrer-Policy', 'no-referrer')
+  return response
 }
 
 function errorRedirect(redirectUri: string, error: string, description: string, state: string | null) {
@@ -133,5 +191,5 @@ function errorRedirect(redirectUri: string, error: string, description: string, 
   if (state) {
     url.searchParams.set('state', state)
   }
-  return NextResponse.redirect(url)
+  return redirectAway(url)
 }

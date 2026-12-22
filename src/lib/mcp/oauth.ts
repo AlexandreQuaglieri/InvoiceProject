@@ -50,27 +50,3 @@ export function verifyPKCE(codeVerifier: string, codeChallenge: string): boolean
   const hash = createHash('sha256').update(codeVerifier).digest('base64url')
   return hash === codeChallenge
 }
-
-// Valide une URI de redirection
-export function isValidRedirectUri(uri: string): boolean {
-  try {
-    const url = new URL(uri)
-    // Accepter localhost (HTTP) ou HTTPS uniquement
-    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
-      return true
-    }
-    return url.protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
-// Claude.ai callback URLs autorisées
-export const CLAUDE_CALLBACK_URLS = [
-  'https://claude.ai/api/mcp/auth_callback',
-  'https://claude.com/api/mcp/auth_callback',
-]
-
-export function isClaudeCallback(uri: string): boolean {
-  return CLAUDE_CALLBACK_URLS.some(allowed => uri.startsWith(allowed))
-}
