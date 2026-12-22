@@ -44,11 +44,13 @@ export async function GET(request: NextRequest) {
     return errorPage('redirect_uri non autorisé')
   }
 
+  // Pas de renvoi ici : l'enregistrement est libre, un simple lien ne doit
+  // jamais faire repartir le navigateur vers l'application.
   if (responseType !== 'code') {
-    return errorRedirect(redirectUri, 'unsupported_response_type', 'Seul code est supporté', state)
+    return errorPage('Type de réponse non pris en charge (attendu\u00a0: code).')
   }
   if (!codeChallenge || codeChallengeMethod !== 'S256') {
-    return errorRedirect(redirectUri, 'invalid_request', 'PKCE avec S256 est requis', state)
+    return errorPage('PKCE avec S256 est requis.')
   }
 
   const supabase = await createClient()
@@ -76,14 +78,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(loginUrl)
   }
 
-  const company = await svc.company.getInfo(createAdminClient(), { userId: user.id, companyId: '' })
+  const company = await svc.company.findName(createAdminClient(), user.id)
+  if (!company.ok) {
+    console.error('[oauth/authorize] lecture de l\'entreprise', company.error)
+    return errorPage('Impossible de lire votre entreprise. Réessayez dans un instant.', 500)
+  }
   const sealed = sealConsent(user.id, { clientId, redirectUri, codeChallenge, scope, state, resource })
 
   return new NextResponse(
     consentPage({
       clientName: client.client_name,
       redirectUri,
-      companyName: company.ok ? company.data.name : null,
+      companyName: company.data,
       account: user.email || user.id,
       sealed,
     }),
@@ -93,7 +99,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!comesFromOurPage(request)) {
-    return errorPage("Demande refusée : elle ne vient pas de l'écran d'autorisation.", 403)
+    return errorPage("Demande refusée\u00a0: elle ne vient pas de l'écran d'autorisation.", 403)
   }
 
   const form = await request.formData().catch((e: unknown) => {
@@ -121,7 +127,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (form?.get('decision') !== 'autoriser') {
-    return errorRedirect(req.redirectUri, 'access_denied', 'Accès refusé', req.state)
+    return refusalRedirect(req.redirectUri, req.state)
   }
 
   const code = generateAuthCode()
@@ -141,7 +147,7 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     console.error('Error saving auth code:', error)
-    return errorRedirect(req.redirectUri, 'server_error', 'Erreur serveur', req.state)
+    return errorPage('Erreur serveur. Recommencez depuis votre application.', 500)
   }
 
   const callbackUrl = new URL(req.redirectUri)
@@ -184,10 +190,11 @@ function redirectAway(url: URL) {
   return response
 }
 
-function errorRedirect(redirectUri: string, error: string, description: string, state: string | null) {
+// Seul renvoi d'erreur vers l'application : après un clic sur « Refuser ».
+function refusalRedirect(redirectUri: string, state: string | null) {
   const url = new URL(redirectUri)
-  url.searchParams.set('error', error)
-  url.searchParams.set('error_description', description)
+  url.searchParams.set('error', 'access_denied')
+  url.searchParams.set('error_description', 'Accès refusé')
   if (state) {
     url.searchParams.set('state', state)
   }

@@ -6,7 +6,7 @@ import { ensureOrg, registerEvents, APP_EVENTS, buildAdminLinkUrl } from '@/lib/
 //   GET /api/notifications/admin-link?app=<identifiant-de-ton-app>
 // → crée/récupère l'org (idempotent), déclare TOUT le catalogue d'events, et — si
 //   `app` est fourni (query ou NOTIFICATION_APP) — affiche un bouton « Devenir admin ».
-// Réservé à NOTIFICATION_ADMIN_EMAIL si défini.
+// Réservé à NOTIFICATION_ADMIN_EMAIL (refusé à tous si la variable est absente).
 export async function GET(request: Request) {
   const supabase = await createClient()
   const {
@@ -15,7 +15,8 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.redirect(new URL('/login', request.url))
 
   const adminEmail = process.env.NOTIFICATION_ADMIN_EMAIL
-  if (adminEmail && user.email !== adminEmail) {
+  // Sans administrateur désigné, personne : le lien donne la main sur l'organisation.
+  if (!adminEmail || user.email !== adminEmail) {
     return NextResponse.json({ error: "Réservé à l'administrateur." }, { status: 403 })
   }
 

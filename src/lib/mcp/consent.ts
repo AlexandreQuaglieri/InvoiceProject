@@ -104,7 +104,9 @@ const STYLE = `body{font-family:system-ui,sans-serif;max-width:32rem;margin:2rem
 dt{color:#6b7280;font-size:.875rem}dd{margin:0 0 .75rem;font-weight:600;overflow-wrap:anywhere}
 small{display:block;font-weight:400;color:#6b7280}.note{background:#fef3c7;border-radius:8px;padding:.75rem;font-size:.9rem}
 form{display:flex;gap:.75rem;margin-top:1.25rem}button{flex:1;min-height:44px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;border:1px solid #6b7280;background:#fff;color:#1f2937}
-button.ok{background:#1d4ed8;border-color:#1d4ed8;color:#fff}`
+button.ok{background:#1d4ed8;border-color:#1d4ed8;color:#fff;animation:arme 1s step-end}
+/* Un double-clic commencé sur la page précédente ne doit pas autoriser. Le clavier reste utilisable. */
+@keyframes arme{from{pointer-events:none}to{pointer-events:auto}}`
 
 function page(title: string, body: string): string {
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -127,18 +129,18 @@ export function consentPage(p: {
   // La liste suit les outils de src/lib/mcp/handler.ts : la tenir à jour avec eux.
   return page(
     'Autoriser une application',
-    `<h1>Autoriser cette application ?</h1>
+    `<h1>Autoriser cette application&nbsp;?</h1>
 <dl><dt>L'accès sera envoyé à</dt><dd>${escapeHtml(destination)}<small>${escapeHtml(p.redirectUri)}</small></dd>
 <dt>Nom donné par l'application (non vérifié)</dt><dd>${escapeHtml((p.clientName || 'Sans nom').slice(0, 80))}</dd>
 <dt>Votre compte</dt><dd>${escapeHtml(p.account)}</dd>
 <dt>Entreprise</dt><dd>${escapeHtml(p.companyName || 'Aucune pour le moment')}</dd></dl>
-<p>Elle pourra, en votre nom :</p>
-<ul><li>lire vos clients, factures, devis, chiffres d'affaires et la fiche de votre entreprise ;</li>
-<li>créer des clients, des factures et des devis, et convertir un devis en facture ;</li>
-<li>changer le statut des factures et des devis, y compris remettre une facture en brouillon ;</li>
-<li>supprimer les factures en brouillon.</li></ul>
+<p>Elle pourra, en votre nom&nbsp;:</p>
+<ul><li>lire vos clients, factures, devis, chiffres d'affaires et la fiche de votre entreprise&nbsp;;</li>
+<li>créer des clients, des factures et des devis, et convertir un devis en facture&nbsp;;</li>
+<li>changer le statut des factures et des devis&nbsp;;</li>
+<li>supprimer des factures, y compris envoyées ou payées, après les avoir remises en brouillon.</li></ul>
 <p>L'accès reste ouvert tant que l'application s'en sert (il s'éteint après 30 jours sans usage).</p>
-<p class="note">Vous n'avez rien demandé, ou vous ne reconnaissez pas l'adresse ? Refusez.</p>
+<p class="note">Vous n'avez rien demandé, ou vous ne reconnaissez pas l'adresse&nbsp;? Refusez.</p>
 <form method="post" action="/oauth/authorize"><input type="hidden" name="consent" value="${escapeHtml(p.sealed)}">
 <button name="decision" value="refuser">Refuser</button><button class="ok" name="decision" value="autoriser">Autoriser</button></form>`
   )

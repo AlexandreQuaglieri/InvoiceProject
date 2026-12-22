@@ -1,5 +1,6 @@
 'use server'
 
+import { belongsTo } from '@/lib/services/clients'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import type {
@@ -149,6 +150,10 @@ export async function createQuote(
     return { success: false, error: 'Non authentifié ou aucune entreprise configurée' }
   }
 
+  if (!(await belongsTo(supabase, ctx, data.client_id))) {
+    return { success: false, error: 'Client non trouvé' }
+  }
+
   // Calculer les totaux
   let subtotal = 0
   let taxAmount = 0
@@ -249,6 +254,10 @@ export async function updateQuote(
 
   if (existing.status !== 'draft') {
     return { success: false, error: 'Seuls les devis brouillons peuvent être modifiés' }
+  }
+
+  if (!(await belongsTo(supabase, ctx, data.client_id))) {
+    return { success: false, error: 'Client non trouvé' }
   }
 
   // Recalculer les totaux

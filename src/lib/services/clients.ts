@@ -46,6 +46,20 @@ export async function create(
   return ok(data as Client)
 }
 
+// Vrai si le client appartient à l'entreprise. Les règles de la base ne le
+// vérifient pas quand on rattache une facture ou un devis à un client.
+export async function belongsTo(supabase: DbClient, ctx: Ctx, clientId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('clients')
+    .select('id')
+    .eq('id', clientId)
+    .eq('company_id', ctx.companyId)
+    .maybeSingle()
+
+  if (error) console.error('[clients] vérification du client', error)
+  return !!data
+}
+
 // Résout un client par nom (recherche partielle, premier résultat). Utilisé par
 // l'assistant IA qui manipule des noms ; les routes ID-based passent directement l'ID.
 export async function findByName(

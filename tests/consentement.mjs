@@ -67,8 +67,9 @@ const sansRenvoi = async (params) => { const r = await voir(params); return r.st
 ok('client inconnu : aucun renvoi', await sansRenvoi({ ...p, client_id: 'inconnu', response_type: 'x', redirect_uri: 'https://pirate.exemple.test/' }))
 ok('adresse non enregistrée : aucun renvoi', await sansRenvoi({ ...p, response_type: 'x', redirect_uri: 'https://pirate.exemple.test/' }))
 ok('sans PKCE, adresse non enregistrée : aucun renvoi', await sansRenvoi({ ...p, code_challenge: '', redirect_uri: 'https://pirate.exemple.test/' }))
-let r = await voir({ ...p, response_type: 'x' })
-ok('erreur renvoyée à une adresse vérifiée seulement', r.status === 303 && r.headers.get('location').startsWith(RET))
+ok('type de réponse inconnu : page d’erreur, aucun renvoi', await sansRenvoi({ ...p, response_type: 'x' }))
+ok('sans PKCE : page d’erreur, aucun renvoi', await sansRenvoi({ ...p, code_challenge: '' }))
+let r
 
 r = await voir(p, {})
 const connexion = new URL(r.headers.get('location'))
@@ -80,6 +81,14 @@ ok('lien ouvert par une personne connectée : un écran, aucun renvoi', r.status
 ok('destination, compte et entreprise affichés', html.includes('tiers.exemple.test') && html.includes('personne@exemple.test') && html.includes('Fictive'))
 ok('nom et entreprise neutralisés', !html.includes('<img') && !html.includes('<b>') && html.includes('&#60;img'))
 ok('écran interdit dans un cadre', r.headers.get('x-frame-options') === 'DENY' && r.headers.get('content-security-policy').includes("frame-ancestors 'none'"))
+ok('suppression annoncée clairement', html.includes('y compris envoyées ou payées'))
+const BASE = process.env.FAUSSE_BASE || 'http://127.0.0.1:54872'
+await fetch(`${BASE}/_panne?table=companies`)
+r = await voir(p)
+const enPanne = await r.text()
+await fetch(`${BASE}/_panne`)
+ok('erreur de base : page d’erreur, pas « Aucune »', r.status === 500 && !enPanne.includes('Aucune pour le moment') && !enPanne.includes('name="consent"'))
+r = await voir(p)
 ok('écran jamais en cache', r.headers.get('cache-control').includes('no-store'))
 const sceau = html.match(/name="consent" value="([^"]+)"/)[1]
 
@@ -103,9 +112,11 @@ l = new URL(r.headers.get('location'))
 const code = l.searchParams.get('code')
 ok('autoriser : code envoyé à la bonne adresse', r.status === 303 && l.origin + l.pathname === RET && !!code && l.searchParams.get('state') === 'etat&1')
 const echange = { grant_type: 'authorization_code', code, redirect_uri: RET, client_id, code_verifier: verifier }
-r = await json('/oauth/token', echange)
+const deux = await Promise.all([json('/oauth/token', echange), json('/oauth/token', echange)])
+ok('deux échanges simultanés : un seul accès', deux.map((x) => x.status).sort().join() === '200,400')
+r = deux.find((x) => x.status === 200)
 const t = await r.json()
-ok('le code donne un accès', r.status === 200 && !!t.access_token)
+ok('le code donne un accès', !!t.access_token)
 ok('le code ne sert pas deux fois', (await json('/oauth/token', echange)).status === 400)
 let m = await mcp(t.access_token, 'tools/list')
 ok("après l'accord, les outils répondent", m.status === 200 && m.texte.includes('list_invoices'))
@@ -122,6 +133,8 @@ r = await envoyer({ consent: h2.match(/name="consent" value="([^"]+)"/)[1], deci
 l = new URL(r.headers.get('location'))
 r = await json('/oauth/token', { ...echange, client_id: cc.client_id, redirect_uri: pc.redirect_uri, code: l.searchParams.get('code') })
 ok('localhost à port variable : accès obtenu', l.port === '40002' && r.status === 200)
+
+ok('lien administrateur refusé si aucun administrateur désigné', (await fetch(`${B}/api/notifications/admin-link`, { redirect: 'manual', headers: { cookie } })).status === 403)
 
 // Accès délivrés avant la correction.
 m = await mcp('mcp_at_ancien', 'tools/call', { name: 'get_company', arguments: {} })

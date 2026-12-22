@@ -14,6 +14,7 @@ const T = {
   mcp_oauth_tokens: [{ id: 't0', client_id: 'mcp_existant', user_id: USER, scope: 'mcp', access_token_hash: h('mcp_at_ancien'), refresh_token_hash: h('mcp_rt_ancien'), access_token_expires_at: dans(3600), refresh_token_expires_at: dans(86400) }],
   companies: [{ id: 'e1', user_id: USER, name: 'Société Fictive <b>test</b>', siret: '00000000000000' }],
 }
+let panne = null // table à faire échouer, posée par /_panne?table=…
 const lire = (r) => new Promise((k) => { let b = ''; r.on('data', (d) => (b += d)); r.on('end', () => k(b)) })
 
 http.createServer(async (q, r) => {
@@ -34,7 +35,11 @@ http.createServer(async (q, r) => {
   }
   if (u.pathname === '/rest/v1/rpc/check_rate_limit') return out(200, true)
   if (u.pathname === '/_etat') return out(200, T)
+  if (u.pathname === '/_panne') { panne = u.searchParams.get('table'); return out(200, {}) }
   const t = u.pathname.split('/').pop()
+  if (t === panne) return out(500, { code: 'XX000', message: 'panne simulée' })
+  // Lecture lente des codes : deux échanges simultanés lisent tous deux le code.
+  if (q.method === 'GET' && t === 'mcp_oauth_codes') await new Promise((k) => setTimeout(k, 300))
   T[t] ??= []
   const garde = (o) => [...u.searchParams].every(([k, v]) =>
     ['select', 'limit', 'order', 'offset', 'columns'].includes(k) || !v.startsWith('eq.') || String(o[k]) === v.slice(3))

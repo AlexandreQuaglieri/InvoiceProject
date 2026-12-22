@@ -1,5 +1,6 @@
 'use server'
 
+import { belongsTo } from '@/lib/services/clients'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
@@ -101,6 +102,10 @@ export async function createInvoiceAction(
   }
 
   const { items, ...invoiceData } = validation.data
+
+  if (!(await belongsTo(supabase, { userId: company.user_id, companyId: company.id }, invoiceData.client_id))) {
+    return { success: false, error: 'Client non trouvé' }
+  }
 
   // Calculer les totaux
   const totals = calculateInvoiceTotals(
@@ -218,6 +223,10 @@ export async function updateInvoiceAction(
   }
 
   const { items, ...invoiceData } = validation.data
+
+  if (!(await belongsTo(supabase, { userId: company.user_id, companyId: company.id }, invoiceData.client_id))) {
+    return { success: false, error: 'Client non trouvé' }
+  }
 
   // Calculer les totaux
   const totals = calculateInvoiceTotals(

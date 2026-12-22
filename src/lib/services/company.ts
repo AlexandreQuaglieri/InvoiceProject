@@ -17,6 +17,21 @@ export async function getInfo(supabase: DbClient, ctx: Ctx): Promise<ServiceResu
   return ok(data as Company)
 }
 
+// Nom de l'entreprise, ou null s'il n'y en a pas. Une erreur de base reste une erreur.
+export async function findName(
+  supabase: DbClient,
+  userId: string
+): Promise<ServiceResult<string | null>> {
+  const { data, error } = await supabase
+    .from('companies')
+    .select('name')
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (error) return err(error.message)
+  return ok((data?.name as string | undefined) ?? null)
+}
+
 // Recherche d'entreprise française via l'API gouvernementale (recherche-entreprises).
 // Pur fetch, sans Supabase — utilisé par l'assistant IA pour pré-remplir un client pro.
 export type CompanySearchResult = {

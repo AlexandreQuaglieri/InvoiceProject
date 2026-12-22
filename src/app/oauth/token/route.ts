@@ -80,8 +80,20 @@ async function handleAuthorizationCode(
     return errorResponse('invalid_grant', 'code_verifier invalide')
   }
 
-  // Supprimer le code (usage unique)
-  await supabase.from('mcp_oauth_codes').delete().eq('id', authCode.id)
+  // Usage unique : la suppression rend la ligne à un seul des échanges simultanés.
+  const { data: consumed, error: consumeError } = await supabase
+    .from('mcp_oauth_codes')
+    .delete()
+    .eq('id', authCode.id)
+    .select('id')
+
+  if (consumeError) {
+    console.error('Error consuming auth code:', consumeError)
+    return errorResponse('server_error', 'Erreur serveur', 500)
+  }
+  if (!consumed?.length) {
+    return errorResponse('invalid_grant', 'Code d\'autorisation déjà utilisé')
+  }
 
   // Générer les tokens
   const accessToken = generateAccessToken()
