@@ -6,6 +6,7 @@ import { decryptSecretOrNull } from '@/lib/crypto'
 import * as svc from '@/lib/services'
 import type { InvoiceStatus, QuoteStatus } from '@/types/database'
 import sharp from 'sharp'
+import { imageType } from '@/lib/image-type'
 
 // Construit un chemin de navigation sûr à partir d'une destination connue.
 // L'assistant ne fournit jamais d'URL libre : on mappe une destination contrôlée.
@@ -54,14 +55,8 @@ async function buildAttachmentBlocks(
       })
     } else if (att.media_type.startsWith('image/')) {
       let buffer = Buffer.from(att.data, 'base64')
-      let mediaType: 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp' =
-        att.media_type === 'image/png'
-          ? 'image/png'
-          : att.media_type === 'image/webp'
-            ? 'image/webp'
-            : att.media_type === 'image/gif'
-              ? 'image/gif'
-              : 'image/jpeg'
+      let mediaType = imageType(buffer)
+      if (!mediaType) continue // contenu non reconnu : ignoré, comme Word ou Excel
 
       if (buffer.length > MAX_IMAGE) {
         let compressed = await sharp(buffer)

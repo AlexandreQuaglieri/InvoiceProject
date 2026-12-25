@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import sharp from 'sharp'
+import { imageType } from '@/lib/image-type'
 import { companySchema, type CompanyFormData } from '@/lib/validations/company'
 import type { Company } from '@/types/database'
 
@@ -168,6 +169,9 @@ export async function uploadLogo(
     // Convertir en WebP avec sharp
     const bytes = await file.arrayBuffer()
     const inputBuffer = Buffer.from(bytes)
+    if (!imageType(inputBuffer)) {
+      return { success: false, error: 'Type de fichier non autorisé' }
+    }
 
     fileBuffer = await sharp(inputBuffer)
       .resize(500, 500, { fit: 'inside', withoutEnlargement: true })
