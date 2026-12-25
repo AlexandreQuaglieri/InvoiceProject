@@ -61,8 +61,8 @@ export default async function RootLayout({
           <PostHogAnalytics />
         </ThemeProvider>
         {/* Volet des outils Quatools : n'apparaît que sur un navigateur qui l'a allumé (planificateur.quatools.fr/outils). */}
-        <Script src="/volet/outils.js" strategy="afterInteractive" />
-        <Script src="/volet/volet-outils.js" data-outil="facturation" strategy="afterInteractive" />
+        <Script src="/volet/outils.js" strategy="lazyOnload" />
+        <Script src="/volet/volet-outils.js" data-outil="facturation" strategy="lazyOnload" />
       </body>
     </html>
   )
