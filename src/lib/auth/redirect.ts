@@ -9,15 +9,12 @@ export function sanitizeRedirect(
 ): string {
   if (!raw) return fallback
 
-  // Chemin relatif interne (refuse `//host` et les schémas type `/\evil`).
-  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
-    return raw
-  }
-
-  // URL absolue : autorisée seulement si elle vise la même origine.
+  // Chemin relatif commençant par `/`, ou URL absolue. Dans les deux cas on
+  // analyse comme le fera le navigateur : `\`, tabulations et `..` compris.
   try {
-    const url = new URL(raw)
-    if (url.origin === origin) {
+    const url = raw.startsWith('/') ? new URL(raw, origin) : new URL(raw)
+    // Un chemin `//hôte` serait relu comme une autre adresse : refusé.
+    if (url.origin === new URL(origin).origin && !url.pathname.startsWith('//')) {
       return `${url.pathname}${url.search}${url.hash}`
     }
   } catch {

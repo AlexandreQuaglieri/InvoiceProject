@@ -44,7 +44,9 @@ export function CredentialsForm({ mode }: { mode: Mode }) {
 
   const onSubmit = async (values: Values) => {
     setServerError(null)
-    const next = searchParams.get('next') ?? undefined
+    // Une connexion lancée par une application (MCP) doit revenir à l'écran d'accord.
+    const oauthRedirect = searchParams.get('oauth_redirect')
+    const next = oauthRedirect ?? searchParams.get('next') ?? undefined
     const action = mode === 'signin' ? signInWithPassword : signUpWithPassword
     const res = await action({ email: values.email, password: values.password, next })
     if (!res.ok) {
@@ -55,7 +57,10 @@ export function CredentialsForm({ mode }: { mode: Mode }) {
       setSentTo(values.email)
       return
     }
-    router.push(res.redirect ?? '/dashboard')
+    const destination = res.redirect ?? '/dashboard'
+    // L'écran d'accord est servi par une route, pas par une page : navigation complète.
+    if (oauthRedirect) window.location.assign(destination)
+    else router.push(destination)
   }
 
   // Écran « vérifiez votre email » après inscription avec confirmation requise.
