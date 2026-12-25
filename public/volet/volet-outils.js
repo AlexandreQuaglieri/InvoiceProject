@@ -60,6 +60,9 @@
     a:hover { background: #EEF1F5; }
     a[aria-current] { background: #EEF1F5; box-shadow: inset 3px 0 0 var(--c); }
     .bientot .pastille { background: #fff; color: #5B6F8C; border: 1px dashed #C3CDDB; }
+    .pastille.dessin, .bientot .pastille.dessin { background: none; border: 0; padding: 0; }
+    .pastille.dessin svg { width: 100%; height: 100%; display: block; }
+    .bientot .pastille.dessin { opacity: .4; filter: grayscale(.4); }
     .bientot .nom { color: #5B6F8C; font-weight: 500; }
     h2 { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #5B6F8C; padding: 12px 8px 4px; }
     h3 { font-size: 12px; font-weight: 600; color: #5B6F8C; padding: 6px 8px 2px; }
@@ -137,7 +140,8 @@
       const beaucoup = outils.length > BEAUCOUP;
 
       this.ligne = o => {
-        const pastille = `<span class="pastille" aria-hidden="true">${echapper(o.nom[0])}</span>`;
+        // icone : SVG écrit dans la liste commune (jamais une saisie) ; sinon l'initiale.
+        const pastille = o.icone ? `<span class="pastille dessin" aria-hidden="true">${o.icone}</span>` : `<span class="pastille" aria-hidden="true">${echapper(o.nom[0])}</span>`;
         const texte = sous => `<span><span class="nom">${echapper(o.nom)}</span><span class="quoi">${echapper(sous)}</span></span>`;
         const cle = echapper(sansAccents(`${o.nom} ${o.quoi} ${o.metier || ''}`));
         if (!o.url) return `<li data-cle="${cle}"><span class="bientot">${pastille}${texte(`bientôt · ${o.quoi}`)}</span></li>`;
