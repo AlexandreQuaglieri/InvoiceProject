@@ -130,7 +130,9 @@ type EndpointConfig = {
 }
 
 export function createFacturIaMcpHandler(endpoints: EndpointConfig) {
-  const handler = createMcpHandler(
+  // Un handler par requête : mcp-handler garde une seule connexion interne par
+  // handler. Partagée, elle peut mélanger les réponses de deux demandes simultanées.
+  const handler = (request: Request) => createMcpHandler(
     (server) => {
       // ============ CLIENTS ============
 
@@ -682,7 +684,7 @@ export function createFacturIaMcpHandler(endpoints: EndpointConfig) {
       maxDuration: 60,
       verboseLogs: true,
     }
-  )
+  )(request)
 
   return withMcpAuth(handler, verifyToken, {
     required: true,
