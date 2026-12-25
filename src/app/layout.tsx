@@ -6,7 +6,6 @@ import { getLocale, getMessages } from 'next-intl/server'
 import { ThemeProvider } from '@/components/theme/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { PostHogAnalytics } from '@/components/analytics/posthog-provider'
-import Script from 'next/script'
 import './globals.css'
 
 const geistSans = Geist({
@@ -60,9 +59,6 @@ export default async function RootLayout({
           </NextIntlClientProvider>
           <PostHogAnalytics />
         </ThemeProvider>
-        {/* Volet des outils Quatools : n'apparaît que sur un navigateur qui l'a allumé (planificateur.quatools.fr/outils). */}
-        <Script src="/volet/outils.js" strategy="afterInteractive" />
-        <Script src="/volet/volet-outils.js" data-outil="facturation" strategy="afterInteractive" />
       </body>
     </html>
   )
